@@ -252,6 +252,29 @@ switch ($proto) {
         $hp = Split-HostPort $host_port
         $server = $hp[0]; $port = $hp[1]; $type = "socks"
     }
+    { $_ -in @("http", "https") } {
+        $rest = $content
+        $at = $rest.LastIndexOf("@")
+        if ($at -ge 0) {
+            $user_pass = $rest.Substring(0, $at)
+            $host_port = $rest.Substring($at + 1)
+            $colon = $user_pass.IndexOf(":")
+            if ($colon -ge 0) {
+                $username  = [uri]::UnescapeDataString($user_pass.Substring(0, $colon))
+                $password2 = [uri]::UnescapeDataString($user_pass.Substring($colon + 1))
+            } else {
+                $username  = [uri]::UnescapeDataString($user_pass)
+                $password2 = ""
+            }
+        } else {
+            $host_port = $rest
+        }
+        $host_port = ($host_port -split "[/?]")[0]
+        $hp = Split-HostPort $host_port
+        $server = $hp[0]; $port = $hp[1]
+        if (-not $port) { $port = if ($proto -eq "https") { "443" } else { "80" } }
+        $type = "http"
+    }
     default {
         Write-Host "[ERROR] 不支持的协议: $proto"
         exit 1
@@ -335,6 +358,13 @@ switch ($type) {
             server_name = $sni
             insecure    = $insecure
             utls        = @{ enabled = $true; fingerprint = $fp }
+        }
+    }
+    "http" {
+        if ($username)  { $outbound.username = $username }
+        if ($password2) { $outbound.password = $password2 }
+        if ($proto -eq "https") {
+            $outbound.tls = @{ enabled = $true; server_name = $server; insecure = $false }
         }
     }
     "socks" {
