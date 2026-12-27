@@ -26,12 +26,20 @@ jobs:
           pip install seleniumbase requests pyautogui
           seleniumbase install chromedriver
 
+      - name: 🏠 抽取家宽节点
+        continue-on-error: true
+        env:
+          UR_API_KEY: ${{ secrets.UR_API_KEY }}
+        run: |
+          python pick_node.py
+
       - name: ⚙ 设置代理 (sing-box)
         continue-on-error: true
         shell: pwsh
         env:
-          NODE_LINK: ${{ secrets.NODE_LINK }}
+          NODE_LINK_FALLBACK: ${{ secrets.NODE_LINK }}
         run: |
+          if (-not $env:NODE_LINK) { $env:NODE_LINK = $env:NODE_LINK_FALLBACK }
           pwsh -NoProfile -ExecutionPolicy Bypass -File ./setup_proxy.ps1
 
       - name: 🚀 运行续期脚本
